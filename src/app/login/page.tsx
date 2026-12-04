@@ -77,9 +77,9 @@ export default function Login() {
           بعتنالك إيميل على <span dir="ltr" className="font-medium text-white">{email}</span>. اكبس عاللينك اللي فيه، أو إذا وصلك كود اكتبه هون.
         </p>
         <label htmlFor="otp" className="sr-only">الكود</label>
-        <input id="otp" dir="ltr" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6}
+        <input id="otp" dir="ltr" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={10}
           value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-          className="h-16 w-full rounded-2xl border-2 border-line bg-surf text-center text-3xl font-extrabold tracking-[0.5em] text-white outline-none focus:border-coral" />
+          className="h-16 w-full rounded-2xl border-2 border-line bg-surf text-center text-3xl font-extrabold tracking-[0.3em] text-white outline-none focus:border-coral" />
         <div className="flex justify-between text-sm text-muted">
           <span>
             ما وصلك؟{" "}
