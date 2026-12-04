@@ -50,7 +50,7 @@ export default function Login() {
     const e = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return setErr("اكتب إيميل صحيح.");
     setBusy(true);
-    const { error } = await supabase().auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
+    const { error } = await supabase().auth.signInWithOtp({ email: e, options: { shouldCreateUser: true, emailRedirectTo: `${window.location.origin}/auth/done` } });
     setBusy(false);
     if (error) return setErr("ما قدرنا نبعت الكود، جرّب بعد شوي.");
     setEmail(e);
@@ -74,7 +74,7 @@ export default function Login() {
         <TopBar />
         <h1 className="m-0 font-display text-[34px] font-normal leading-tight">دخّل الكود</h1>
         <p className="m-0 text-[15px] leading-relaxed text-muted">
-          بعتنالك كود من 6 أرقام على <span dir="ltr" className="font-medium text-white">{email}</span>
+          بعتنالك إيميل على <span dir="ltr" className="font-medium text-white">{email}</span>. اكبس عاللينك اللي فيه، أو إذا وصلك كود اكتبه هون.
         </p>
         <label htmlFor="otp" className="sr-only">الكود</label>
         <input id="otp" dir="ltr" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6}
