@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# كذبة · Kizbeh
 
-## Getting Started
+لعبة جماعية على الويب: كل لاعب بيكتب جواب السؤال، واللي جوابه صح بيكتب كذبة، وبعدين الكل بيصوّت على الجواب الصح. 10 جولات، والفايز بياخد رصيد.
 
-First, run the development server:
+**التقنيات:** Next.js (App Router) + Supabase (تسجيل الدخول، قاعدة البيانات، التحديث اللحظي، تخزين الصور) + Web Push + Resend للإيميلات.
+
+---
+
+## التشغيل لأول مرة
+
+### 1. مشروع Supabase
+1. اعمل مشروع جديد على [supabase.com](https://supabase.com).
+2. من **SQL Editor** شغّل الملفات بالترتيب:
+   - `supabase/schema.sql`: الجداول والصلاحيات ومنطق اللعبة كامل
+   - `supabase/storage.sql`: مكان صور اللاعبين
+   - `supabase/seed.sql`: أنواع الأسئلة و118 سؤال للبداية، وعرض الويكند
+3. **Authentication → Providers**
+   - **Email**: فعّله. وبـ **Email Templates → Magic Link** حط الكود بالرسالة بدل اللينك، مثلاً: `الكود تبعك: {{ .Token }}`
+   - **Google**: فعّله وحط Client ID و Secret من Google Cloud Console.
+4. **Authentication → URL Configuration**: حط عنوان موقعك بـ Site URL، وضيف `https://YOUR-SITE/auth/done` على Redirect URLs.
+5. تسجيل الدخول بيضل شغّال على الجهاز (ما في انتهاء للجلسة). تأكد إنه **Time-box user sessions** و**Inactivity timeout** مطفيين بإعدادات Sessions.
+
+### 2. المتغيرات
+انسخ `.env.example` لـ `.env.local` وعبّيه:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local
+npx web-push generate-vapid-keys   # مفاتيح الإشعارات
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. التشغيل
+```bash
+npm install
+npm run dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 4. حساب الأدمن
+سجّل دخول مرة من الموقع، وبعدين شغّل بـ SQL Editor:
+```sql
+update public.profiles set is_admin = true where email = 'you@example.com';
+```
+بتلاقي لوحة التحكم على `/admin`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 5. النشر على Vercel
+ارفع المشروع على Vercel وحط نفس المتغيرات. `vercel.json` فيه cron كل ساعة بيبعت الإشعارات المجدولة. (خطة Hobby بتسمح بـ cron مرة باليوم بس.)
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## كيف بتشتغل اللعبة
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| المرحلة | شو بيصير |
+|---|---|
+| `lobby` | الأدمن بيختار أنواع الأسئلة والكل شايف اختياره لحظياً |
+| `intro` | شاشة «الجولة الأولى» لمدة 3 ثواني |
+| `category` | الأدمن بيختار نوع سؤال الجولة (إذا ما اختار، بينختار عشوائي) |
+| `answer` | الكل بيكتب جواب. **صح** ← +1 وبيكتب كذبة. **غلط** ← جوابه بيتثبّت وبيصير هو «كذبته» |
+| `vote` | الجواب الصح + كل الكذبات (المتشابه بيندمج). ما فيك تصوّت لجوابك |
+| `results` | +1 لكل مين اختار الصح، و+1 لصاحب الكذبة عن كل واحد انخدع |
+| `final` | الفايز بياخد رصيد (من الإعدادات)، والأدمن بيقدر يعيد اللعبة بنفس الغرفة |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- كل المنطق موجود بدوال بقاعدة البيانات (`schema.sql`)، والجواب الصح ما بيوصل لموبايل أي لاعب قبل النتيجة.
+- مقارنة الأجوبة بتسامح بالتشكيل والهمزات والتاء المربوطة و«ال»، وبحرف أو حرفين غلط حسب طول الكلمة، وبالأسماء البديلة اللي بتضيفها للسؤال.
+- كل إيميل إله لعبة مجانية وحدة (من الإعدادات)، وباللعبة المجانية بس الأنواع المعلّمة «مجانية» بتنفتح.
+- الأسعار: السبت–الأربعاء وسعر الخميس–الجمعة، حسب توقيت الأردن.
 
-## Deploy on Vercel
+## الدفع (لسا مش مربوط)
+`settings.payments_enabled = false` بشكل افتراضي: بعد اللعبة المجانية، الأدمن بيعيد اللعبة بدون دفع. لما نربط بوابة الدفع، مكانها بـ `start_game` (مكتوب عليها `TODO(payments)`).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## هيكل المشروع
+```
+supabase/          schema.sql · storage.sql · seed.sql
+src/app/           الرئيسية، تسجيل الدخول، الإشعارات، الشخصية، الغرفة (/r/[code])، لوحة التحكم (/admin)
+src/app/api/       notify (إرسال إشعار)، cron (الإشعارات المجدولة)
+src/lib/           Supabase، حالة الغرفة اللحظية، الإشعارات
+public/sw.js       استقبال الإشعارات على الجهاز
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> **الآيفون:** إشعارات الويب بتشتغل بس إذا اللاعب ضاف الموقع على الشاشة الرئيسية (iOS 16.4+). شاشة تفعيل الإشعارات بتشرحله هالشي.
