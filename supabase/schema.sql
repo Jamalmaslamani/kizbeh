@@ -176,7 +176,7 @@ $$;
 
 -- Arabic-aware normalisation for comparing typed answers
 create or replace function public.norm_ar(t text) returns text
-language plpgsql immutable as $$
+language plpgsql immutable set search_path = pg_catalog as $$
 declare s text;
 begin
   s := lower(coalesce(t, ''));
@@ -731,7 +731,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Function permissions: only the public RPCs are callable by signed-in users
-revoke execute on all functions in schema public from public, anon;
+revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function
   public.create_room(), public.join_room(text), public.set_categories(uuid, int[]), public.start_game(uuid),
   public.pick_category(uuid, int), public.submit_answer(uuid, text), public.submit_lie(uuid, text),
